@@ -34,7 +34,10 @@ async function getYearSummaryData(): Promise<YearSummaryData> {
 
   const streaks = computeStreaks(activeDates);
   const totalReviews = activity.reduce((sum, row) => sum + row.reviews_done, 0);
-  const newWords = activity.reduce((sum, row) => sum + row.new_words_done, 0);
+  const newWords = cards.filter((card) => {
+    const createdDate = card.created_at.slice(0, 10);
+    return createdDate >= yearStart && createdDate <= yearEnd;
+  }).length;
 
   const totalCorrect = cards.reduce((sum, card) => sum + (card.correct_count ?? 0), 0);
   const totalIncorrect = cards.reduce((sum, card) => sum + (card.incorrect_count ?? 0), 0);
