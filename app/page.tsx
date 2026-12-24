@@ -111,6 +111,12 @@ async function Dashboard() {
           İstatistik
         </Link>
         <Link
+          href="/yilin-ozeti"
+          className="mt-3 flex h-12 items-center justify-center rounded-xl border border-slate-300 text-sm font-medium text-slate-700"
+        >
+          Yılın özeti
+        </Link>
+        <Link
           href="/read"
           className="mt-3 flex h-12 items-center justify-center rounded-xl border border-slate-300 text-sm font-medium text-slate-700"
         >

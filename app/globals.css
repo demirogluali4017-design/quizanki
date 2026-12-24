@@ -154,3 +154,49 @@ button:not(:disabled),
 .tile-shake {
   animation: tile-shake 0.42s ease;
 }
+
+.summary-orbit {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.summary-orbit-top {
+  right: -250px;
+  top: 110px;
+  width: 430px;
+  height: 430px;
+  border: 54px solid rgba(216, 237, 153, 0.16);
+}
+
+.summary-orbit-bottom {
+  left: -126px;
+  bottom: 80px;
+  width: 210px;
+  height: 210px;
+  background: #e58b74;
+  opacity: 0.9;
+}
+
+.summary-enter {
+  animation: home-rise 0.45s ease both;
+}
+
+.summary-pill {
+  display: inline-block;
+  padding: 7px 12px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.summary-eyebrow {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cbe1d1;
+}
