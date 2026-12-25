@@ -635,5 +635,133 @@ function PhotoUploadPanel({ mode }: { mode: "list" | "textbook" | "press" | "kit
 }
 
 function ManualAddPanel() {
-  return <div className="text-sm text-slate-500">Manuel ekleme paneli.</div>;
+  const [word, setWord] = useState("");
+  const [preposition, setPreposition] = useState("");
+  const [meaning, setMeaning] = useState("");
+  const [exampleSentence, setExampleSentence] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+
+    setSaving(true);
+    setErrorMessage(null);
+    setSaved(false);
+
+    try {
+      const response = await fetch("/api/add-word", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          word,
+          preposition,
+          meaning,
+          example_sentence: exampleSentence,
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Kelime kaydedilemedi.");
+      }
+
+      invalidateCardCache();
+      setWord("");
+      setPreposition("");
+      setMeaning("");
+      setExampleSentence("");
+      setSaved(true);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Beklenmeyen bir hata oluştu.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm dark:border-slate-600 dark:bg-slate-900";
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800"
+    >
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Kelimeyi kendin ekle</h2>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Kelime ve anlam zorunludur. Diğer alanları daha sonra da tamamlayabilirsin.
+        </p>
+      </div>
+
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+        Kelime <span className="text-red-500">*</span>
+        <input
+          required
+          maxLength={200}
+          autoComplete="off"
+          value={word}
+          onChange={(event) => setWord(event.target.value)}
+          className={inputClass}
+          placeholder="Örn. pourtant"
+        />
+      </label>
+
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+        Dilbilgisi / edat
+        <input
+          maxLength={200}
+          value={preposition}
+          onChange={(event) => setPreposition(event.target.value)}
+          className={inputClass}
+          placeholder="Örn. pourtant (zarf)"
+        />
+      </label>
+
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+        Anlam <span className="text-red-500">*</span>
+        <input
+          required
+          maxLength={1000}
+          value={meaning}
+          onChange={(event) => setMeaning(event.target.value)}
+          className={inputClass}
+          placeholder="Türkçe anlamı"
+        />
+      </label>
+
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+        Örnek cümle
+        <textarea
+          maxLength={2000}
+          rows={3}
+          value={exampleSentence}
+          onChange={(event) => setExampleSentence(event.target.value)}
+          className={inputClass}
+          placeholder="Kelimenin geçtiği örnek cümle"
+        />
+      </label>
+
+      {errorMessage && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {errorMessage}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+          Kelime kartlarına eklendi.
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={saving || !word.trim() || !meaning.trim()}
+        className="w-full rounded-xl bg-indigo-600 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {saving ? "Kaydediliyor..." : "Kelimeyi ekle"}
+      </button>
+    </form>
+  );
 }
