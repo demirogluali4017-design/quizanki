@@ -6,8 +6,9 @@ import {
   deriveLearningStage,
   LEARNING_STAGE_LABELS,
 } from "@/lib/studyEngine";
-import { Flashcard, LearningStage } from "@/types";
+import { LearningStage } from "@/types";
 import StruggledWords from "@/components/StruggledWords";
+import WordDetailsTable from "@/components/WordDetailsTable";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -235,46 +236,7 @@ export default async function ProgressPage() {
         {/* Kelime bazlı detay tablo */}
         <section className="space-y-3">
           <h2 className="font-semibold text-slate-800 dark:text-slate-100">📋 Kelime Bazlı Detay</h2>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-left">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Kelime</th>
-                  <th className="px-3 py-2 font-medium">Görülme</th>
-                  <th className="px-3 py-2 font-medium">Doğru</th>
-                  <th className="px-3 py-2 font-medium">Yanlış</th>
-                  <th className="px-3 py-2 font-medium">Başarı</th>
-                  <th className="px-3 py-2 font-medium">Interval</th>
-                  <th className="px-3 py-2 font-medium">Ease</th>
-                  <th className="px-3 py-2 font-medium">Son Tekrar</th>
-                  <th className="px-3 py-2 font-medium">Sonraki Tekrar</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                {wordDetails.map(({ card, correct, incorrect, total: totalAnswers, rate }) => (
-                  <tr key={card.id}>
-                    <td className="px-3 py-2 font-semibold text-slate-800 dark:text-slate-100">{card.word}</td>
-                    <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{totalAnswers}</td>
-                    <td className="px-3 py-2 text-emerald-600">{correct}</td>
-                    <td className="px-3 py-2 text-red-500">{incorrect}</td>
-                    <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
-                      {rate !== null ? `%${rate}` : "—"}
-                    </td>
-                    <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{card.interval}g</td>
-                    <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{card.ease_factor.toFixed(2)}</td>
-                    <td className="px-3 py-2 text-slate-400 dark:text-slate-500 text-xs">
-                      {card.last_reviewed_at
-                        ? new Date(card.last_reviewed_at).toLocaleDateString("tr-TR")
-                        : "—"}
-                    </td>
-                    <td className="px-3 py-2 text-slate-400 dark:text-slate-500 text-xs">
-                      {new Date(card.next_review_date).toLocaleDateString("tr-TR")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <WordDetailsTable items={wordDetails} />
         </section>
       </div>
     </main>
