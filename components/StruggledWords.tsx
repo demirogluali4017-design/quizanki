@@ -14,9 +14,7 @@ export default function StruggledWords({ items }: { items: StruggledWord[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-slate-400 dark:text-slate-500">Henüz yeterli veri yok (en az 3 cevap gerekiyor).</p>
-    );
+    return <p className="text-sm text-slate-400 dark:text-slate-500">En az 3 kez görülmüş ve başarı oranı %70’in altında kelime yok.</p>;
   }
 
   return (

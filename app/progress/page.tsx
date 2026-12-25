@@ -62,7 +62,7 @@ async function getProgressData() {
     stageCounts[deriveLearningStage(c)] += 1;
   }
 
-  // En başarılı / en zorlanılan kelimeler (en az 3 cevap verilmiş olmalı)
+  // Başarı karşılaştırması için en az 3 cevap; zor kelimeler %70 altıyla sınırlı.
   const withEnoughData = cards
     .map((c) => {
       const correct = c.correct_count ?? 0;
@@ -77,8 +77,9 @@ async function getProgressData() {
     .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))
     .slice(0, 5);
 
-  const mostStruggled = [...withEnoughData]
-    .sort((a, b) => (a.rate ?? 0) - (b.rate ?? 0))
+  const mostStruggled = withEnoughData
+    .filter((item) => (item.rate ?? 1) < 0.7)
+    .sort((a, b) => b.total - a.total || (a.rate ?? 1) - (b.rate ?? 1))
     .slice(0, 5);
 
   // Kelime bazlı detay tablo verisi
