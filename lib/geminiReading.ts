@@ -1,4 +1,4 @@
-const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
 export const READING_PROMPT = `Aşağıdaki kaynak özetinden ilham alan, fakat kaynak cümlelerini veya yapılarını kopyalamayan
 özgün bir Fransızca YDS okuma parçası üret. 180-280 kelime kullan. Sadece verilen kaynak özetteki doğrulanmış
@@ -15,8 +15,10 @@ Zaman yalnız şunlardan biri: présent, imparfait, passé composé, plus-que-pa
 En az dört fiilde zaman yaz. En az iki sıfat ve iki bağlaç işaretle.
 
 Sorular ve şıklar tamamen Fransızca olsun. Türkçe karakter kullanma.
+Her soru için metinden açıkça desteklenen, birbirinden anlamca belirgin dört şık üret.
 Dört soru, YDS kalıbı: Idée principale, Détail, Vocabulaire, Inférence.
-answer 0-3. why Fransızca. summaryTr Türkçe kalabilir.
+Her soru ayrı bir beceriyi ölçsün; kolay tekrarlar veya aynı şıkları tekrarlayan sorular yazma.
+answer 0-3 olacak şekilde doğru şık indeksini doğru hesapla. why Fransızca ve nedenin metinde nereden geldiğini açıklasın. summaryTr Türkçe kalabilir.
 
 Yanıt yalnızca JSON:
 {"topic":"","title":"","minutes":4,"sourceNote":"Gemini","paragraphs":[""],"summaryTr":"","questions":[{"kind":"Idée principale","prompt":"","options":["","","",""],"answer":0,"why":""}]}`;
@@ -60,13 +62,17 @@ function valid(passage: GeminiPassage) {
     kinds.has("Détail") &&
     kinds.has("Vocabulaire") &&
     kinds.has("Inférence");
-  const answersValid = questions.every((question) =>
-    question.options.length === 4 &&
-    question.answer >= 0 &&
-    question.answer <= 3 &&
-    Boolean(question.prompt.trim()) &&
-    Boolean(question.why.trim())
-  );
+  const answersValid =
+    questions.length === 4 &&
+    questions.every((question) =>
+      question.options.length === 4 &&
+      question.options.every((option) => option.trim().length >= 8) &&
+      new Set(question.options.map((option) => option.trim().toLowerCase())).size === 4 &&
+      question.answer >= 0 &&
+      question.answer <= 3 &&
+      Boolean(question.prompt.trim()) &&
+      Boolean(question.why.trim())
+    );
   return (
     plainWordCount >= 180 &&
     plainWordCount <= 300 &&
@@ -83,7 +89,7 @@ function valid(passage: GeminiPassage) {
 export async function formatWithGemini(input: string): Promise<GeminiPassage> {
   let lastError = "Gemini yanıt vermedi.";
   const startedAt = Date.now();
-  const OVERALL_TIMEOUT_MS = 22000;
+  const OVERALL_TIMEOUT_MS = 48000;
 
   for (const key of keys()) {
     for (const model of MODELS) {
@@ -92,7 +98,7 @@ export async function formatWithGemini(input: string): Promise<GeminiPassage> {
       }
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      const timeout = setTimeout(() => controller.abort(), 18000);
       try {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,

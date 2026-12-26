@@ -47,7 +47,7 @@ export default async function LiveReadingPage({ searchParams }: { searchParams: 
 
   try {
     const formatted = await formatWithGemini(
-      `Kaynak başlığı ve özetinden ilham alarak özgün 180-280 kelimelik YDS parçası yaz; kaynak cümlelerini kopyalama. Yeni gerçek veya istatistik uydurma. Yalnızca doğrulanabilir bağlamı kullan ve soruları Fransızca yaz.\n\nKONU: ${article.topic}\nKAYNAK: ${article.source}\nBAŞLIK: ${article.title}\nÖZET:\n${sourceText}`
+      `Aşağıdaki makale içeriğini kaynak alarak onunla ilgili özgün 180-280 kelimelik bir YDS parçası yaz. Makale cümlelerini aynen kopyalama. Yeni gerçek veya istatistik uydurma. Ana fikir, nedensellik, ayrıntı ve çıkarım soruları için metne dayan. Soruları ve tüm şıkları Fransızca yaz.\n\nKONU: ${article.topic}\nKAYNAK: ${article.source}\nBAŞLIK: ${article.title}\nMAKALE İÇERİĞİ:\n${sourceText}`
     );
     passage = {
       ...passage,
