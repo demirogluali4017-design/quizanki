@@ -155,6 +155,33 @@ button:not(:disabled),
   animation: tile-shake 0.42s ease;
 }
 
+@keyframes reading-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reading-loader-ring {
+  animation: reading-loader-spin 1.25s linear infinite;
+}
+
+@keyframes reading-loading-pulse {
+  0%,
+  100% {
+    background: #e0e7ff;
+    transform: scaleX(0.35);
+  }
+  50% {
+    background: #4f46e5;
+    transform: scaleX(1);
+  }
+}
+
+.reading-loading-dot {
+  transform-origin: center;
+  animation: reading-loading-pulse 1.4s ease-in-out infinite;
+}
+
 .summary-orbit {
   position: absolute;
   border-radius: 999px;
