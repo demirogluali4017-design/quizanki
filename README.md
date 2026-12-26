@@ -16,7 +16,11 @@ cp .env.local.example .env.local
 1. [supabase.com](https://supabase.com) üzerinde yeni bir proje oluşturun.
 2. SQL Editor'e girip `supabase/schema.sql` dosyasının içeriğini çalıştırın.
    Bu, `flashcards` tablosunu, indeksleri ve RLS politikalarını oluşturur.
-3. Project Settings > API sekmesinden:
+3. Mevcut projeyi güncellemek için `supabase/migration_2_learning_engine.sql` dosyasından
+   başlayarak migration dosyalarını numara sırasıyla çalıştırın. Yeni tekrar geçmişi için
+   `supabase/migration_11_review_events.sql` dosyasının da uygulanması gerekir.
+   Migration'lar mevcut kayıtlara dokunmadan ek tablo ve fonksiyonlar ekler.
+4. Project Settings > API sekmesinden:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (⚠️ sadece sunucuda kullanılır, asla client'a sızdırmayın)

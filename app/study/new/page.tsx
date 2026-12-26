@@ -6,10 +6,10 @@ import { supabase } from "@/lib/supabase";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { invalidateCardCache } from "@/lib/cardCache";
 import { calculateSM2 } from "@/lib/sm2";
-import { logDailyActivity } from "@/lib/dailyActivity";
-import { Flashcard, SelfAssessment } from "@/types";
+import { recordReviewEvent } from "@/lib/reviewEvents";
+import { Flashcard, SelfAssessment, SM2Rating } from "@/types";
 import FlashCardView from "@/components/FlashCardView";
-import { computeWeakWordUpdate } from "@/lib/studyEngine";
+import { computeWeakWordUpdate, mapAssessmentToRating } from "@/lib/studyEngine";
 
 type Phase = "loading" | "empty" | "front" | "back";
 type DayFilter = "all" | "7" | "30";
@@ -30,6 +30,7 @@ export default function NewWordsModePage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [reviewedCount, setReviewedCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [activityWarning, setActivityWarning] = useState<string | null>(null);
 
   const loadCards = useCallback(async () => {
     setPhase("loading");
@@ -69,8 +70,7 @@ export default function NewWordsModePage() {
     if (!currentCard || submitting) return;
     setSubmitting(true);
 
-    const rating =
-      assessment === "forgot" ? 1 : assessment === "struggled" ? 2 : assessment === "recalled" ? 3 : 5;
+    const rating: SM2Rating = mapAssessmentToRating(assessment);
 
     const sm2Result = calculateSM2(
       {
@@ -105,7 +105,18 @@ export default function NewWordsModePage() {
     }
     invalidateCardCache();
 
-    logDailyActivity(supabase, { review: true, newWord: true });
+    try {
+      await recordReviewEvent({
+        eventId: crypto.randomUUID(),
+        cardId: currentCard.id,
+        rating,
+        newWord: currentCard.repetitions === 0,
+      });
+      setActivityWarning(null);
+    } catch (eventError) {
+      console.error("Tekrar geçmişi kaydedilemedi:", eventError);
+      setActivityWarning(`${currentCard.word} kaydedildi ancak çalışma geçmişi yazılamadı.`);
+    }
 
     setReviewedCount((c) => c + 1);
     setQueue((q) => {
@@ -138,6 +149,12 @@ export default function NewWordsModePage() {
           Sadece hiç tekrar edilmemiş (Yeni) kelimeler — diğer tekrarlarla karışmaz. Cevabın doğrudan
           SM-2 aralığını belirler.
         </p>
+
+        {activityWarning && (
+          <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+            {activityWarning}
+          </p>
+        )}
 
         <div className="flex items-center justify-center gap-2">
           <DayFilterButton active={dayFilter === "all"} onClick={() => setDayFilter("all")}>

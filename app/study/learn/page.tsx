@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { getCachedCards, invalidateCardCache } from "@/lib/cardCache";
 import { calculateSM2 } from "@/lib/sm2";
-import { logDailyActivity } from "@/lib/dailyActivity";
+import { recordReviewEvent } from "@/lib/reviewEvents";
 import { Flashcard, SelfAssessment, StudyQuestion } from "@/types";
 import FlashCardView from "@/components/FlashCardView";
 import {
@@ -124,13 +124,28 @@ export default function StudyPage() {
     });
   }
 
-  async function persistReview(card: Flashcard, payload: ReviewPayload, assessment: SelfAssessment) {
+  async function persistReview(
+    card: Flashcard,
+    payload: ReviewPayload,
+    assessment: SelfAssessment,
+    eventId: string
+  ) {
     let lastError = "ağ hatası";
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { error } = await supabase.from("flashcards").update(payload).eq("id", card.id);
       if (!error) {
         invalidateCardCache();
-        logDailyActivity(supabase, { review: true, newWord: card.repetitions === 0 });
+        try {
+          await recordReviewEvent({
+            eventId,
+            cardId: card.id,
+            rating: mapAssessmentToRating(assessment),
+            newWord: card.repetitions === 0,
+          });
+        } catch (eventError) {
+          console.error("Tekrar geçmişi kaydedilemedi:", eventError);
+          setSaveWarning(`${card.word} kaydedildi ancak çalışma geçmişi yazılamadı.`);
+        }
         return;
       }
       lastError = error.message;
@@ -182,8 +197,9 @@ export default function StudyPage() {
       showQuestion(nextQueue[0]);
     }
 
+    const eventId = crypto.randomUUID();
     saveChain.current = saveChain.current
-      .then(() => persistReview(card, payload, assessment))
+      .then(() => persistReview(card, payload, assessment, eventId))
       .catch(() => restoreFailedCard(card, assessment));
   }
 
