@@ -25,18 +25,31 @@ export default function ReadingComposer() {
   async function formatText() {
     setBusy(true);
     setError(null);
-    const response = await fetch("/api/format-reading", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    const body = await response.json().catch(() => ({}));
-    setBusy(false);
-    if (!response.ok) {
-      setError(body.error ?? "Düzenlenemedi.");
-      return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch("/api/format-reading", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        signal: controller.signal,
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(body.error ?? "Düzenlenemedi.");
+        return;
+      }
+      setPassage(body.passage);
+    } catch (requestError) {
+      if (requestError instanceof DOMException && requestError.name === "AbortError") {
+        setError("Hazırlama süresi doldu. Metni kısaltıp yeniden deneyebilirsin.");
+      } else {
+        setError(requestError instanceof Error ? requestError.message : "Düzenlenemedi.");
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      setBusy(false);
     }
-    setPassage(body.passage);
   }
 
   if (passage) {

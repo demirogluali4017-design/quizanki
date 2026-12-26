@@ -56,7 +56,7 @@ export default async function LiveReadingPage({ searchParams }: { searchParams: 
       questions: asQuestions(formatted.questions),
     };
   } catch {
-    passage.summaryTr = "İşaretleme şu an kurulamadı. Metin kaynağın kendi özetidir.";
+    passage.summaryTr = "AI hazırlama süresi doldu. Kaynağın kısa özeti aşağıda gösteriliyor.";
   }
 
   return <ReadingView passage={passage} />;

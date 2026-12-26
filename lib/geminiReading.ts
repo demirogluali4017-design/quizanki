@@ -82,8 +82,17 @@ function valid(passage: GeminiPassage) {
 
 export async function formatWithGemini(input: string): Promise<GeminiPassage> {
   let lastError = "Gemini yanıt vermedi.";
+  const startedAt = Date.now();
+  const OVERALL_TIMEOUT_MS = 22000;
+
   for (const key of keys()) {
     for (const model of MODELS) {
+      if (Date.now() - startedAt >= OVERALL_TIMEOUT_MS) {
+        throw new Error("Gemini yanıt süresi doldu.");
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
       try {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -94,6 +103,7 @@ export async function formatWithGemini(input: string): Promise<GeminiPassage> {
               contents: [{ role: "user", parts: [{ text: `${READING_PROMPT}\n\nGİRDİ:\n${input.slice(0, 8000)}` }] }],
               generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
             }),
+            signal: controller.signal,
           }
         );
         const data = (await response.json()) as {
@@ -106,7 +116,13 @@ export async function formatWithGemini(input: string): Promise<GeminiPassage> {
         if (!valid(passage)) throw new Error("Gemini formatı eksik: zaman, sıfat veya Fransızca soru yok.");
         return passage;
       } catch (err) {
-        lastError = err instanceof Error ? err.message : lastError;
+        if (err instanceof Error && err.name === "AbortError") {
+          lastError = "Gemini yanıt vermeden zaman aşımına uğradı.";
+        } else {
+          lastError = err instanceof Error ? err.message : lastError;
+        }
+      } finally {
+        clearTimeout(timeout);
       }
     }
   }

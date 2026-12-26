@@ -37,23 +37,36 @@ function decode(value: string) {
 }
 
 export async function fetchLiveArticles(): Promise<LiveArticle[]> {
-  const articles: LiveArticle[] = [];
-  for (const feed of LIVE_ARTICLE_FEEDS) {
-    try {
-      const response = await fetch(feed.url, { cache: "no-store", headers: { "User-Agent": "Quizanki/1.0" } });
-      if (!response.ok) continue;
-      const xml = await response.text();
-      for (const item of xml.split(/<item>/i).slice(1, 4)) {
-        const title = decode((item.match(/<title>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "");
-        const url = decode((item.match(/<link>([\s\S]*?)<\/link>/i) ?? [])[1] ?? "");
-        const excerpt = decode((item.match(/<description>([\s\S]*?)<\/description>/i) ?? [])[1] ?? "");
-        if (!title || !url) continue;
-        articles.push({ title, url, excerpt, source: feed.source, topic: feed.topic });
+  const batches = await Promise.all(
+    LIVE_ARTICLE_FEEDS.map(async (feed) => {
+      const articles: LiveArticle[] = [];
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+      try {
+        const response = await fetch(feed.url, {
+          cache: "no-store",
+          headers: { "User-Agent": "Quizanki/1.0" },
+          signal: controller.signal,
+        });
+        if (!response.ok) return articles;
+        const xml = await response.text();
+        for (const item of xml.split(/<item>/i).slice(1, 4)) {
+          const title = decode((item.match(/<title>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "");
+          const url = decode((item.match(/<link>([\s\S]*?)<\/link>/i) ?? [])[1] ?? "");
+          const excerpt = decode((item.match(/<description>([\s\S]*?)<\/description>/i) ?? [])[1] ?? "");
+          if (!title || !url) continue;
+          articles.push({ title, url, excerpt, source: feed.source, topic: feed.topic });
+        }
+      } catch {
+        return articles;
+      } finally {
+        clearTimeout(timeout);
       }
-    } catch {
-      continue;
-    }
-  }
+      return articles;
+    })
+  );
+
+  const articles = batches.flat();
   return articles
     .filter((article, index, all) => all.findIndex((other) => other.url === article.url) === index)
     .slice(0, 30);
