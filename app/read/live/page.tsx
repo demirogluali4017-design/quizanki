@@ -5,6 +5,7 @@ import { formatWithGemini } from "@/lib/geminiReading";
 import { ReadingPassage, ReadingQuestion } from "@/lib/readings";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const KINDS = ["Idée principale", "Détail", "Vocabulaire", "Inférence"] as const;
 
