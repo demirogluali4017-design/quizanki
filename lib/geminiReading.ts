@@ -123,7 +123,7 @@ function valid(passage: GeminiPassage) {
 export async function formatWithGemini(input: string): Promise<GeminiPassage> {
   let lastError = "Gemini yanıt vermedi.";
   const startedAt = Date.now();
-  const OVERALL_TIMEOUT_MS = 48000;
+  const OVERALL_TIMEOUT_MS = 44000;
   const apiKeys = keys();
   if (apiKeys.length === 0) {
     throw new Error("GEMINI_API_KEY Vercel ortam değişkeninde tanımlı değil.");
@@ -138,7 +138,7 @@ export async function formatWithGemini(input: string): Promise<GeminiPassage> {
       }
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 18000);
+      const timeout = setTimeout(() => controller.abort(), 14000);
       try {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
