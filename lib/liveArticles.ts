@@ -27,16 +27,57 @@ export const LIVE_ARTICLE_FEEDS: {
 function decode(value: string) {
   return value
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/&#39;|'/g, "'")
-    .replace(/"/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
     .replace(/<[^>]+>/g, "")
     .trim();
 }
 
+async function fetchArticleExcerpt(url: string): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: { "User-Agent": "Quizanki/1.0" },
+      signal: controller.signal,
+    });
+    if (!response.ok) return "";
+    const html = await response.text();
+    const article =
+      html.match(/<article[\s\S]*?<\/article>/i)?.[0] ??
+      html.match(/<main[\s\S]*?<\/main>/i)?.[0] ??
+      html;
+    const text = decode(
+      article
+        .replace(/<(script|style|nav|header|footer|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+        .replace(/<br\s*\/?>|<\/(?:p|div|h[1-6]|li|section|article)>/gi, "\n")
+    )
+      .replace(/\s*\n\s*/g, "\n")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    return text.slice(0, 12000);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function fetchLiveArticles(): Promise<LiveArticle[]> {
+  const globalCache = globalThis as typeof globalThis & {
+    __quizankiLiveArticles?: { at: number; articles: LiveArticle[] };
+  };
+  const cached = globalCache.__quizankiLiveArticles;
+  if (cached && Date.now() - cached.at < 5 * 60 * 1000) {
+    return cached.articles;
+  }
+
   const batches = await Promise.all(
     LIVE_ARTICLE_FEEDS.map(async (feed) => {
       const articles: LiveArticle[] = [];
@@ -67,12 +108,42 @@ export async function fetchLiveArticles(): Promise<LiveArticle[]> {
   );
 
   const articles = batches.flat();
-  return articles
+  const result = articles
     .filter((article, index, all) => all.findIndex((other) => other.url === article.url) === index)
     .slice(0, 30);
+  globalCache.__quizankiLiveArticles = { at: Date.now(), articles: result };
+  return result;
 }
 
 export async function findLiveArticle(url: string) {
   const articles = await fetchLiveArticles();
-  return articles.find((article) => article.url === url) ?? null;
+  const normalizedUrl = decode(url).trim();
+  const article = articles.find((article) =>
+    article.url === normalizedUrl ||
+    decode(article.url).trim() === normalizedUrl
+  );
+  if (!article) {
+    const fullExcerpt = await fetchArticleExcerpt(normalizedUrl);
+    if (!fullExcerpt) return null;
+    let title = "";
+    try {
+      const response = await fetch(normalizedUrl, {
+        cache: "no-store",
+        headers: { "User-Agent": "Quizanki/1.0" },
+      });
+      if (response.ok) {
+        const html = await response.text();
+        title = decode((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "").replace(/\s+/g, " ").trim();
+      }
+    } catch {}
+    return {
+      title: title || "Güncel makale",
+      url: normalizedUrl,
+      excerpt: fullExcerpt,
+      source: "Gerçek makale",
+      topic: "Tarih" as const,
+    };
+  }
+  const fullExcerpt = await fetchArticleExcerpt(article.url);
+  return fullExcerpt ? { ...article, excerpt: fullExcerpt } : article;
 }
