@@ -3,12 +3,25 @@ export type LiveArticle = {
   url: string;
   excerpt: string;
   source: string;
+  topic: "Tarih" | "Bilim" | "Toplum" | "Ekonomi" | "Doğa" | "Astroloji";
 };
 
-const FEEDS = [
-  { source: "Le Monde Sciences", url: "https://www.lemonde.fr/sciences/rss_full.xml" },
-  { source: "Le Monde Éducation", url: "https://www.lemonde.fr/education/rss_full.xml" },
-  { source: "Le Monde Économie", url: "https://www.lemonde.fr/economie/rss_full.xml" },
+export const LIVE_ARTICLE_FEEDS: {
+  source: string;
+  url: string;
+  topic: LiveArticle["topic"];
+}[] = [
+  { source: "France 24 Bilim", url: "https://www.france24.com/fr/sciences/rss", topic: "Bilim" },
+  { source: "Le Monde Bilim", url: "https://www.lemonde.fr/sciences/rss_full.xml", topic: "Bilim" },
+  { source: "France 24 Ekonomi", url: "https://www.france24.com/fr/economie/rss", topic: "Ekonomi" },
+  { source: "Le Monde Ekonomi", url: "https://www.lemonde.fr/economie/rss_full.xml", topic: "Ekonomi" },
+  { source: "France 24 Toplum", url: "https://www.france24.com/fr/societe/rss", topic: "Toplum" },
+  { source: "Le Monde Eğitim", url: "https://www.lemonde.fr/education/rss_full.xml", topic: "Toplum" },
+  { source: "France 24 Doğa", url: "https://www.france24.com/fr/planete/rss", topic: "Doğa" },
+  { source: "Le Monde Planète", url: "https://www.lemonde.fr/planete/rss_full.xml", topic: "Doğa" },
+  { source: "France 24 Kültür", url: "https://www.france24.com/fr/culture/rss", topic: "Astroloji" },
+  { source: "France 24 Genel", url: "https://www.france24.com/fr/rss", topic: "Tarih" },
+  { source: "RFI Fransızca", url: "https://www.rfi.fr/fr/rss", topic: "Tarih" },
 ];
 
 function decode(value: string) {
@@ -25,23 +38,25 @@ function decode(value: string) {
 
 export async function fetchLiveArticles(): Promise<LiveArticle[]> {
   const articles: LiveArticle[] = [];
-  for (const feed of FEEDS) {
+  for (const feed of LIVE_ARTICLE_FEEDS) {
     try {
       const response = await fetch(feed.url, { cache: "no-store", headers: { "User-Agent": "Quizanki/1.0" } });
       if (!response.ok) continue;
       const xml = await response.text();
-      for (const item of xml.split(/<item>/i).slice(1, 3)) {
+      for (const item of xml.split(/<item>/i).slice(1, 4)) {
         const title = decode((item.match(/<title>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "");
         const url = decode((item.match(/<link>([\s\S]*?)<\/link>/i) ?? [])[1] ?? "");
         const excerpt = decode((item.match(/<description>([\s\S]*?)<\/description>/i) ?? [])[1] ?? "");
-        if (!title || !url.includes("/article/")) continue;
-        articles.push({ title, url, excerpt, source: feed.source });
+        if (!title || !url) continue;
+        articles.push({ title, url, excerpt, source: feed.source, topic: feed.topic });
       }
     } catch {
       continue;
     }
   }
-  return articles.slice(0, 5);
+  return articles
+    .filter((article, index, all) => all.findIndex((other) => other.url === article.url) === index)
+    .slice(0, 30);
 }
 
 export async function findLiveArticle(url: string) {

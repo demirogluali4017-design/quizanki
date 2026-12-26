@@ -1,7 +1,10 @@
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
-export const READING_PROMPT = `Fransızca bir YDS okuma parçası üret veya verilen metni bu formata çevir.
-Kaynak cümlesini kopyalama. 180-280 kelime. Yeni sahte istatistik uydurma.
+export const READING_PROMPT = `Aşağıdaki kaynak özetinden ilham alan, fakat kaynak cümlelerini veya yapılarını kopyalamayan
+özgün bir Fransızca YDS okuma parçası üret. 180-280 kelime kullan. Sadece verilen kaynak özetteki doğrulanmış
+bilgilere bağlı kal; kaynakta bulunmayan yeni istatistik, olay, kişi veya sonuç uydurma.
+Parça genel bilgi, bilim, tarih, toplum, ekonomi, doğa veya astroloji/kültür konularından biri olabilir.
+Metni YDS/Dus seviyesine uygun, akademik ama anlaşılır tut. Ana fikri, nedensellikleri ve çıkarımları açıkla.
 
 İşaretler zorunlu:
 - Fiil, zaman adıyla: [[v:fondent|présent]]
@@ -41,12 +44,40 @@ export type GeminiPassage = {
 
 function valid(passage: GeminiPassage) {
   const body = (passage.paragraphs ?? []).join(" ");
+  const plainWordCount = body
+    .replace(/\[\[(?:v|a|c|r):([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
   const verbs = body.match(/\[\[v:[^\]|]+\|(présent|imparfait|passé composé|plus-que-parfait|futur|conditionnel|subjonctif)\]\]/g) ?? [];
   const adjectives = body.match(/\[\[a:[^\]]+\]\]/g) ?? [];
   const connectors = body.match(/\[\[c:[^\]]+\]\]/g) ?? [];
   const questions = passage.questions ?? [];
   const french = questions.every((question) => !/[ğĞşŞıİ]/.test(`${question.prompt} ${question.options?.join(" ")} ${question.why}`));
-  return verbs.length >= 2 && adjectives.length >= 1 && connectors.length >= 1 && questions.length >= 4 && french;
+  const kinds = new Set(questions.map((question) => question.kind));
+  const hasYdsKinds =
+    kinds.has("Idée principale") &&
+    kinds.has("Détail") &&
+    kinds.has("Vocabulaire") &&
+    kinds.has("Inférence");
+  const answersValid = questions.every((question) =>
+    question.options.length === 4 &&
+    question.answer >= 0 &&
+    question.answer <= 3 &&
+    Boolean(question.prompt.trim()) &&
+    Boolean(question.why.trim())
+  );
+  return (
+    plainWordCount >= 180 &&
+    plainWordCount <= 300 &&
+    verbs.length >= 2 &&
+    adjectives.length >= 1 &&
+    connectors.length >= 1 &&
+    questions.length >= 4 &&
+    hasYdsKinds &&
+    answersValid &&
+    french
+  );
 }
 
 export async function formatWithGemini(input: string): Promise<GeminiPassage> {

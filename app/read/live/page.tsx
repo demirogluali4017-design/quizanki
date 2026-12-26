@@ -36,7 +36,7 @@ export default async function LiveReadingPage({ searchParams }: { searchParams: 
     topic: article.source,
     title: article.title,
     minutes: 4,
-    sourceNote: "Akıştaki gerçek özet. Tam makale alttaki linkte.",
+    sourceNote: "Kaynak özetinden AI ile özgün YDS parçasına dönüştürüldü.",
     sourceUrl: article.url,
     sourceTitle: article.title,
     paragraphs: [sourceText],
@@ -46,7 +46,7 @@ export default async function LiveReadingPage({ searchParams }: { searchParams: 
 
   try {
     const formatted = await formatWithGemini(
-      `Metni değiştirme, sadeleştirme, yeniden yazma. Yalnızca fiil zamanı, sıfat ve bağlaç işaretle. Sorular Fransızca olsun.\n\nBAŞLIK: ${article.title}\nMETİN:\n${sourceText}`
+      `Kaynak başlığı ve özetinden ilham alarak özgün 180-280 kelimelik YDS parçası yaz; kaynak cümlelerini kopyalama. Yeni gerçek veya istatistik uydurma. Yalnızca doğrulanabilir bağlamı kullan ve soruları Fransızca yaz.\n\nKONU: ${article.topic}\nKAYNAK: ${article.source}\nBAŞLIK: ${article.title}\nÖZET:\n${sourceText}`
     );
     passage = {
       ...passage,
