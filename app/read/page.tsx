@@ -69,7 +69,7 @@ export default async function ReadIndexPage() {
             return (
               <div key={topic} className="space-y-2">
                 <h3 className="pt-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">{topic}</h3>
-                {articles.slice(0, 4).map((article) => (
+                {articles.map((article) => (
                   <Link
                     key={article.url}
                     href={`/read/live?url=${encodeURIComponent(article.url)}`}
