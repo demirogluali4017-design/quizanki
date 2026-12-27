@@ -11,6 +11,12 @@ export const LIVE_ARTICLE_FEEDS: {
   url: string;
   topic: LiveArticle["topic"];
 }[] = [
+  { source: "National Geographic France", url: "https://www.nationalgeographic.fr/feed", topic: "Doğa" },
+  { source: "Science & Vie", url: "https://www.science-et-vie.com/feed", topic: "Bilim" },
+  { source: "Futura", url: "https://www.futura-sciences.com/rss/actualites.xml", topic: "Bilim" },
+  { source: "Pour la Science", url: "https://www.pourlascience.fr/rss.xml", topic: "Bilim" },
+  { source: "Courrier International", url: "https://www.courrierinternational.com/feed", topic: "Toplum" },
+  { source: "The Conversation France", url: "https://theconversation.com/fr/articles.atom", topic: "Toplum" },
   { source: "France 24 Bilim", url: "https://www.france24.com/fr/sciences/rss", topic: "Bilim" },
   { source: "Le Monde Bilim", url: "https://www.lemonde.fr/sciences/rss_full.xml", topic: "Bilim" },
   { source: "France 24 Ekonomi", url: "https://www.france24.com/fr/economie/rss", topic: "Ekonomi" },
@@ -81,8 +87,8 @@ export async function fetchLiveArticles(): Promise<LiveArticle[]> {
   const batches = await Promise.all(
     LIVE_ARTICLE_FEEDS.map(async (feed) => {
       const articles: LiveArticle[] = [];
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 7000);
       try {
         const response = await fetch(feed.url, {
           cache: "no-store",
@@ -91,10 +97,17 @@ export async function fetchLiveArticles(): Promise<LiveArticle[]> {
         });
         if (!response.ok) return articles;
         const xml = await response.text();
-        for (const item of xml.split(/<item>/i).slice(1, 4)) {
-          const title = decode((item.match(/<title>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "");
-          const url = decode((item.match(/<link>([\s\S]*?)<\/link>/i) ?? [])[1] ?? "");
-          const excerpt = decode((item.match(/<description>([\s\S]*?)<\/description>/i) ?? [])[1] ?? "");
+        const entries = xml.includes("<item")
+          ? xml.split(/<item>/i).slice(1)
+          : xml.split(/<entry[\s>]/i).slice(1);
+        for (const item of entries.slice(0, 4)) {
+          const title = decode((item.match(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "");
+          const rssLink = (item.match(/<link>([\s\S]*?)<\/link>/i) ?? [])[1] ?? "";
+          const atomLink = (item.match(/<link[^>]*href=["']([^"']+)["'][^>]*>/i) ?? [])[1] ?? "";
+          const url = decode(rssLink || atomLink);
+          const excerpt = decode(
+            (item.match(/<(?:description|summary|content)(?:\s[^>]*)?>([\s\S]*?)<\/(?:description|summary|content)>/i) ?? [])[1] ?? ""
+          );
           if (!title || !url) continue;
           articles.push({ title, url, excerpt, source: feed.source, topic: feed.topic });
         }
@@ -107,10 +120,15 @@ export async function fetchLiveArticles(): Promise<LiveArticle[]> {
     })
   );
 
-  const articles = batches.flat();
-  const result = articles
-    .filter((article, index, all) => all.findIndex((other) => other.url === article.url) === index)
-    .slice(0, 30);
+  const articles = batches
+    .flat()
+    .filter((article, index, all) => all.findIndex((other) => other.url === article.url) === index);
+
+  const onePerSource = LIVE_ARTICLE_FEEDS
+    .map((feed) => articles.find((article) => article.source === feed.source))
+    .filter((article): article is LiveArticle => Boolean(article));
+  const remaining = articles.filter((article) => !onePerSource.includes(article));
+  const result = [...onePerSource, ...remaining].slice(0, 50);
   globalCache.__quizankiLiveArticles = { at: Date.now(), articles: result };
   return result;
 }
